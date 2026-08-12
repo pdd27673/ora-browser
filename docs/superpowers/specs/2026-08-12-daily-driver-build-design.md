@@ -48,10 +48,35 @@ remain installed alongside.
 
 ### Entitlements variant
 
-Signing fails when the binary claims an entitlement the provisioning profile lacks.
-`ora/Info/ora-local.entitlements` is `ora.entitlements` without
-`com.apple.developer.web-browser.public-key-credential`. When Apple grants the entitlement,
-the variant is deleted and the script points back at `ora.entitlements`.
+Established by testing, and not what was assumed when this was designed:
+
+- `codesign` does **not** reject a binary claiming a restricted entitlement it is not
+  authorised for. Signing succeeds. The app then fails to *launch*, with
+  `Launchd job spawn failed` (POSIX 163) and no indication of the cause.
+- **Both** `com.apple.developer.web-browser` and
+  `com.apple.developer.web-browser.public-key-credential` behave this way, not just the
+  passkey one. Both must be dropped locally.
+- A Development-signed app additionally requires `com.apple.security.get-task-allow` to
+  launch on the machine that signed it. Xcode adds it during a development build; a manual
+  re-sign drops it unless it is declared.
+
+`ora/Info/ora-local.entitlements` therefore drops both developer entitlements and adds
+`get-task-allow`.
+
+`get-task-allow` makes the app debuggable by any process running as the user — a real
+downgrade for a browser holding logged-in sessions, and the price of an Apple Development
+certificate. A Developer ID Application certificate, available with paid membership, does
+not need it. Remove the key at the same time as adding the browser entitlements back;
+both changes depend on the same enrolment.
+
+Verified launch behaviour:
+
+| Entitlements | Launches |
+| --- | --- |
+| sandbox + `com.apple.security.*` + `get-task-allow` | yes |
+| the same, plus `com.apple.developer.web-browser` | no |
+| the same, plus the passkey entitlement | no |
+| none at all | yes |
 
 ### Sparkle
 

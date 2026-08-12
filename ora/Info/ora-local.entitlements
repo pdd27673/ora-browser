@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+	Entitlements for a locally signed build, used by scripts/install-local.sh.
+
+	Two differences from ora.entitlements, both established by testing rather than assumed:
+
+	1. Neither com.apple.developer.web-browser nor
+	   com.apple.developer.web-browser.public-key-credential is present. Both are
+	   restricted: Apple grants them per Team ID on request, and they must be carried by a
+	   provisioning profile. Signing a binary that claims one without that authorisation
+	   succeeds — codesign does not check — but the app then fails to launch with
+	   "Launchd job spawn failed" (POSIX 163). Passkeys are unavailable as a result.
+
+	2. com.apple.security.get-task-allow is present. A Development-signed app needs it to
+	   run on the machine that signed it; Xcode adds it automatically during a development
+	   build, and re-signing by hand drops it unless it is declared here.
+
+	   The cost is real: get-task-allow makes the app debuggable, so any process running as
+	   you can attach to the browser holding your logged-in sessions. It is the price of
+	   running under an Apple Development certificate. A Developer ID Application
+	   certificate, available with paid Developer Program membership, does not need it —
+	   drop this key once that certificate exists.
+
+	When Apple grants the browser entitlements, add them back here and remove
+	get-task-allow at the same time, since both changes depend on the paid membership.
+-->
+<plist version="1.0">
+<dict>
+	<key>com.apple.security.app-sandbox</key>
+	<true/>
+	<key>com.apple.security.assets.movies.read-only</key>
+	<true/>
+	<key>com.apple.security.assets.music.read-only</key>
+	<true/>
+	<key>com.apple.security.assets.pictures.read-only</key>
+	<true/>
+	<key>com.apple.security.cs.allow-jit</key>
+	<true/>
+	<key>com.apple.security.device.audio-input</key>
+	<true/>
+	<key>com.apple.security.device.camera</key>
+	<true/>
+	<key>com.apple.security.files.downloads.read-write</key>
+	<true/>
+	<key>com.apple.security.files.user-selected.read-write</key>
+	<true/>
+	<key>com.apple.security.get-task-allow</key>
+	<true/>
+	<key>com.apple.security.network.client</key>
+	<true/>
+	<key>com.apple.security.print</key>
+	<true/>
+	<key>com.apple.security.temporary-exception.mach-lookup.global-name</key>
+	<array>
+		<string>$(PRODUCT_BUNDLE_IDENTIFIER)-spks</string>
+		<string>$(PRODUCT_BUNDLE_IDENTIFIER)-spki</string>
+	</array>
+</dict>
+</plist>
