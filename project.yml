@@ -157,6 +157,20 @@ targets:
       base:
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Ora.app/Contents/MacOS/Ora"
         BUNDLE_LOADER: "$(TEST_HOST)"
+        GENERATE_INFOPLIST_FILE: YES
+
+  oraUITests:
+    type: bundle.ui-testing
+    platform: "macOS"
+    deploymentTarget: "15.0"
+    sources:
+      - path: oraUITests
+    dependencies:
+      - target: ora
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGN_IDENTITY: "-"
 
 schemes:
   ora:
@@ -170,6 +184,7 @@ schemes:
       config: Debug
       targets:
         - oraTests
+        - oraUITests
     profile:
       config: Release
     analyze:

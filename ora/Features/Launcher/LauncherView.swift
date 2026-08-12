@@ -120,7 +120,10 @@ struct LauncherView: View {
                     onSubmit: onSubmit,
                     onDismiss: { [weak appState] in
                         appState?.showLauncher = false
-                    }
+                    },
+                    // Honour the in-place flag on the view model's own navigation paths
+                    // (suggestions, history) — not just this view's onSubmit.
+                    navigateInCurrentTab: appState.launcherNavigatesInActiveTab
                 )
                 mouseHasMoved = false
                 mouseMonitor = NSEvent.addLocalMonitorForEvents(matching: .mouseMoved) { event in
@@ -137,6 +140,7 @@ struct LauncherView: View {
                     NSEvent.removeMonitor(monitor)
                     mouseMonitor = nil
                 }
+                appState.launcherNavigatesInActiveTab = false
                 viewModel.reset()
                 input = ""
                 match = nil
