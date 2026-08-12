@@ -48,6 +48,12 @@ struct FindView: View {
                 isTextFieldFocused = true
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .findNextMatch)) { _ in
+            stepMatch(forward: true)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .findPreviousMatch)) { _ in
+            stepMatch(forward: false)
+        }
         .zIndex(1000)
     }
 
@@ -291,6 +297,17 @@ struct FindView: View {
             controller.nextMatch()
             updateCurrentMatch()
         }
+    }
+
+    /// Shared by ⌘G / ⇧⌘G, the arrow keys and the toolbar's own next/previous buttons.
+    private func stepMatch(forward: Bool) {
+        guard !searchText.isEmpty, matchCount > 0 else { return }
+        if forward {
+            controller.nextMatch()
+        } else {
+            controller.previousMatch()
+        }
+        updateCurrentMatch()
     }
 
     private func handleEscapeKey() {

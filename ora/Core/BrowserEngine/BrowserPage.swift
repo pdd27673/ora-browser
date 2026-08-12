@@ -151,6 +151,12 @@ final class BrowserPage: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         webView.stopLoading()
     }
 
+    /// Page zoom as a multiplier, where 1.0 is 100%.
+    var pageZoom: CGFloat {
+        get { webView.pageZoom }
+        set { webView.pageZoom = newValue }
+    }
+
     func evaluateJavaScript(_ script: String, completion: ((Any?, Error?) -> Void)? = nil) {
         webView.evaluateJavaScript(script, completionHandler: completion)
     }

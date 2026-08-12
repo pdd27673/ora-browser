@@ -18,6 +18,28 @@ extension Notification.Name {
     static let previousTab = Notification.Name("PreviousTab")
     static let toggleToolbar = Notification.Name("ToggleToolbar")
     static let selectTabAtIndex = Notification.Name("SelectTabAtIndex") // userInfo: ["index": Int]
+    static let selectNextTabInOrder = Notification.Name("SelectNextTabInOrder")
+    static let selectPreviousTabInOrder = Notification.Name("SelectPreviousTabInOrder")
+    static let moveTabUp = Notification.Name("MoveTabUp")
+    static let moveTabDown = Notification.Name("MoveTabDown")
+    static let archiveUnpinnedTabs = Notification.Name("ArchiveUnpinnedTabs")
+
+    /// Spaces
+    static let selectContainerAtIndex = Notification.Name("SelectContainerAtIndex") // userInfo: ["index": Int]
+
+    /// Page zoom
+    static let zoomIn = Notification.Name("ZoomIn")
+    static let zoomOut = Notification.Name("ZoomOut")
+    static let zoomReset = Notification.Name("ZoomReset")
+
+    /// Find in page
+    static let findNextMatch = Notification.Name("FindNextMatch")
+    static let findPreviousMatch = Notification.Name("FindPreviousMatch")
+
+    /// Misc chrome
+    static let stopLoading = Notification.Name("StopLoading")
+    static let toggleDownloads = Notification.Name("ToggleDownloads")
+    static let toggleFullscreen = Notification.Name("ToggleFullscreen")
 
     // Per-window settings/events
     static let setAppearance = Notification.Name("SetAppearance") // userInfo: ["appearance": String]

@@ -48,6 +48,16 @@ struct OraCommands: Commands {
             }
             .keyboardShortcut(KeyboardShortcuts.Edit.find.keyboardShortcut)
 
+            Button("Find Next") {
+                NotificationCenter.default.post(name: .findNextMatch, object: NSApp.keyWindow)
+            }
+            .keyboardShortcut(KeyboardShortcuts.Edit.findNext.keyboardShortcut)
+
+            Button("Find Previous") {
+                NotificationCenter.default.post(name: .findPreviousMatch, object: NSApp.keyWindow)
+            }
+            .keyboardShortcut(KeyboardShortcuts.Edit.findPrevious.keyboardShortcut)
+
             Divider()
 
             Button("Copy URL") {
@@ -97,6 +107,37 @@ struct OraCommands: Commands {
             Button(showFullURL ? "Hide Full URL" : "Show Full URL") {
                 NotificationCenter.default.post(name: .toggleFullURL, object: NSApp.keyWindow)
             }
+
+            Divider()
+
+            // ZOOM
+            Button("Zoom In") {
+                NotificationCenter.default.post(name: .zoomIn, object: NSApp.keyWindow)
+            }
+            .keyboardShortcut(KeyboardShortcuts.Zoom.zoomIn.keyboardShortcut)
+
+            Button("Zoom Out") {
+                NotificationCenter.default.post(name: .zoomOut, object: NSApp.keyWindow)
+            }
+            .keyboardShortcut(KeyboardShortcuts.Zoom.zoomOut.keyboardShortcut)
+
+            Button("Actual Size") {
+                NotificationCenter.default.post(name: .zoomReset, object: NSApp.keyWindow)
+            }
+            .keyboardShortcut(KeyboardShortcuts.Zoom.reset.keyboardShortcut)
+
+            Divider()
+
+            Button("Show Downloads") {
+                NotificationCenter.default.post(name: .toggleDownloads, object: NSApp.keyWindow)
+            }
+            .keyboardShortcut(KeyboardShortcuts.Downloads.show.keyboardShortcut)
+
+            Button("Enter Full Screen") {
+                NotificationCenter.default.post(name: .toggleFullscreen, object: NSApp.keyWindow)
+            }
+            .keyboardShortcut(KeyboardShortcuts.Window.fullscreen.keyboardShortcut)
+
             Divider()
         }
 
@@ -109,7 +150,12 @@ struct OraCommands: Commands {
             Button("Clear Cache & Reload") {
                 NotificationCenter.default.post(name: .clearCacheAndReload, object: NSApp.keyWindow)
             }
-            .keyboardShortcut("r", modifiers: [.command, .shift])
+            .keyboardShortcut(KeyboardShortcuts.Navigation.hardReload.keyboardShortcut)
+
+            Button("Stop Loading") {
+                NotificationCenter.default.post(name: .stopLoading, object: NSApp.keyWindow)
+            }
+            .keyboardShortcut(KeyboardShortcuts.Navigation.stopLoading.keyboardShortcut)
 
             Button("Clear Cookies & Reload") {
                 NotificationCenter.default.post(name: .clearCookiesAndReload, object: NSApp.keyWindow)
@@ -141,6 +187,11 @@ struct OraCommands: Commands {
                 NotificationCenter.default.post(name: .togglePinTab, object: NSApp.keyWindow)
             }.keyboardShortcut(KeyboardShortcuts.Tabs.pin.keyboardShortcut)
 
+            Button("Archive Unpinned Tabs") {
+                NotificationCenter.default.post(name: .archiveUnpinnedTabs, object: NSApp.keyWindow)
+            }
+            .keyboardShortcut(KeyboardShortcuts.Tabs.archiveUnpinned.keyboardShortcut)
+
             Divider()
 
             Button("Next Tab") {
@@ -155,6 +206,28 @@ struct OraCommands: Commands {
 
             Divider()
 
+            Button("Select Tab Below") {
+                NotificationCenter.default.post(name: .selectNextTabInOrder, object: NSApp.keyWindow)
+            }
+            .keyboardShortcut(KeyboardShortcuts.Tabs.selectNextInOrder.keyboardShortcut)
+
+            Button("Select Tab Above") {
+                NotificationCenter.default.post(name: .selectPreviousTabInOrder, object: NSApp.keyWindow)
+            }
+            .keyboardShortcut(KeyboardShortcuts.Tabs.selectPreviousInOrder.keyboardShortcut)
+
+            Button("Move Tab Down") {
+                NotificationCenter.default.post(name: .moveTabDown, object: NSApp.keyWindow)
+            }
+            .keyboardShortcut(KeyboardShortcuts.Tabs.moveRight.keyboardShortcut)
+
+            Button("Move Tab Up") {
+                NotificationCenter.default.post(name: .moveTabUp, object: NSApp.keyWindow)
+            }
+            .keyboardShortcut(KeyboardShortcuts.Tabs.moveLeft.keyboardShortcut)
+
+            Divider()
+
             // Quick Tab Selection (1–9)
             ForEach(1 ... 9, id: \.self) { index in
                 Button("Tab \(index)") {
@@ -165,6 +238,19 @@ struct OraCommands: Commands {
                     )
                 }
                 .keyboardShortcut(KeyboardShortcuts.Tabs.keyboardShortcut(for: index))
+            }
+        }
+
+        CommandMenu("Spaces") {
+            ForEach(Array(KeyboardShortcuts.Spaces.all.enumerated()), id: \.element.id) { index, definition in
+                Button(definition.name) {
+                    NotificationCenter.default.post(
+                        name: .selectContainerAtIndex,
+                        object: NSApp.keyWindow,
+                        userInfo: ["index": index + 1]
+                    )
+                }
+                .keyboardShortcut(definition.keyboardShortcut)
             }
         }
 

@@ -35,23 +35,44 @@ enum KeyboardShortcuts {
             category: "Tabs",
             defaultChord: KeyChord(keyEquivalent: .tab, modifiers: [.control, .shift])
         )
+        /// Ids stay `moveRight`/`moveLeft` so any persisted overrides survive, but the
+        /// sidebar is vertical: these move the tab down/up its list.
         static let moveRight = KeyboardShortcutDefinition(
             id: "tabs.moveRight",
-            name: "Move Tab Right",
+            name: "Move Tab Down",
             category: "Tabs",
-            defaultChord: KeyChord(keyEquivalent: .rightArrow, modifiers: [.option, .command])
+            defaultChord: KeyChord(keyEquivalent: .downArrow, modifiers: [.control, .command])
         )
         static let moveLeft = KeyboardShortcutDefinition(
             id: "tabs.moveLeft",
-            name: "Move Tab Left",
+            name: "Move Tab Up",
             category: "Tabs",
-            defaultChord: KeyChord(keyEquivalent: .leftArrow, modifiers: [.option, .command])
+            defaultChord: KeyChord(keyEquivalent: .upArrow, modifiers: [.control, .command])
         )
         static let pin = KeyboardShortcutDefinition(
             id: "tabs.pin",
             name: "Pin Tab",
             category: "Tabs",
             defaultChord: KeyChord(keyEquivalent: .init("d"), modifiers: [.command])
+        )
+        /// Walks the sidebar order, unlike `next`/`previous` which cycle by recency.
+        static let selectNextInOrder = KeyboardShortcutDefinition(
+            id: "tabs.selectNextInOrder",
+            name: "Select Tab Below",
+            category: "Tabs",
+            defaultChord: KeyChord(keyEquivalent: .downArrow, modifiers: [.option, .command])
+        )
+        static let selectPreviousInOrder = KeyboardShortcutDefinition(
+            id: "tabs.selectPreviousInOrder",
+            name: "Select Tab Above",
+            category: "Tabs",
+            defaultChord: KeyChord(keyEquivalent: .upArrow, modifiers: [.option, .command])
+        )
+        static let archiveUnpinned = KeyboardShortcutDefinition(
+            id: "tabs.archiveUnpinned",
+            name: "Archive Unpinned Tabs",
+            category: "Tabs",
+            defaultChord: KeyChord(keyEquivalent: .init("k"), modifiers: [.command, .shift])
         )
         static let tab1 = KeyboardShortcutDefinition(
             id: "tabs.tab1",
@@ -147,10 +168,35 @@ enum KeyboardShortcuts {
         )
         static let hardReload = KeyboardShortcutDefinition(
             id: "navigation.hardReload",
-            name: "Hard Reload",
+            name: "Clear Cache & Reload",
             category: "Navigation",
             defaultChord: KeyChord(keyEquivalent: .init("r"), modifiers: [.command, .shift])
         )
+        static let stopLoading = KeyboardShortcutDefinition(
+            id: "navigation.stopLoading",
+            name: "Stop Loading",
+            category: "Navigation",
+            defaultChord: KeyChord(keyEquivalent: .init("."), modifiers: [.command])
+        )
+    }
+
+    // MARK: - Spaces
+
+    enum Spaces {
+        /// ⌃1…⌃8, matching Arc. Indexes follow the sidebar's own container order.
+        static let all: [KeyboardShortcutDefinition] = (1 ... 8).map { index in
+            KeyboardShortcutDefinition(
+                id: "spaces.space\(index)",
+                name: "Space \(index)",
+                category: "Spaces",
+                defaultChord: KeyChord(keyEquivalent: .init(Character("\(index)")), modifiers: [.control])
+            )
+        }
+
+        static func definition(for index: Int) -> KeyboardShortcutDefinition? {
+            guard index >= 1, index <= all.count else { return nil }
+            return all[index - 1]
+        }
     }
 
     // MARK: - Window
@@ -233,6 +279,17 @@ enum KeyboardShortcuts {
         )
     }
 
+    // MARK: - Downloads
+
+    enum Downloads {
+        static let show = KeyboardShortcutDefinition(
+            id: "downloads.show",
+            name: "Show Downloads",
+            category: "Downloads",
+            defaultChord: KeyChord(keyEquivalent: .init("j"), modifiers: [.command, .shift])
+        )
+    }
+
     // MARK: - Zoom
 
     enum Zoom {
@@ -308,19 +365,25 @@ enum KeyboardShortcuts {
         )
     }
 
-    /// All keyboard shortcut definitions
+    /// Every shortcut surfaced in Settings. A definition only belongs here once it is
+    /// actually bound to a command — a remappable row that does nothing is worse than
+    /// no row at all. `History.show` and `Developer.toggleDevTools` are deliberately
+    /// absent: there is no history surface to open yet, and WKWebView exposes no public
+    /// API for opening the inspector.
     static let allShortcuts: [KeyboardShortcutDefinition] = [
         // Tabs
         Tabs.new, Tabs.close, Tabs.restore, Tabs.next, Tabs.previous,
-        Tabs.moveRight, Tabs.moveLeft, Tabs.pin,
+        Tabs.selectNextInOrder, Tabs.selectPreviousInOrder,
+        Tabs.moveRight, Tabs.moveLeft, Tabs.pin, Tabs.archiveUnpinned,
         Tabs.tab1, Tabs.tab2, Tabs.tab3, Tabs.tab4, Tabs.tab5,
         Tabs.tab6, Tabs.tab7, Tabs.tab8, Tabs.tab9,
 
         // Navigation
-        Navigation.back, Navigation.forward, Navigation.reload, Navigation.hardReload,
+        Navigation.back, Navigation.forward, Navigation.reload,
+        Navigation.hardReload, Navigation.stopLoading,
 
         // Window
-        Window.new, Window.newPrivate, Window.close, Window.fullscreen,
+        Window.new, Window.newPrivate, Window.fullscreen,
 
         // Address
         Address.copyURL, Address.focus,
@@ -328,18 +391,15 @@ enum KeyboardShortcuts {
         // Edit
         Edit.find, Edit.findNext, Edit.findPrevious,
 
-        // History
-        History.show,
+        // Downloads
+        Downloads.show,
 
         // Zoom
         Zoom.zoomIn, Zoom.zoomOut, Zoom.reset,
 
-        // Developer
-        Developer.toggleDevTools, Developer.reloadIgnoringCache,
-
         // App
-        App.quit, App.hide, App.preferences, App.toggleSidebar, App.toggleToolbar
-    ]
+        App.toggleSidebar, App.toggleToolbar
+    ] + Spaces.all
 
     /// Get shortcuts grouped by category for settings display
     static var itemsByCategory: [(category: String, items: [KeyboardShortcutDefinition])] {

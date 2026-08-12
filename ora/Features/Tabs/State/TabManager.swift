@@ -569,22 +569,7 @@ class TabManager: ObservableObject {
     func selectTabAtIndex(_ index: Int) {
         guard let container = activeContainer else { return }
 
-        // Match the sidebar ordering: favorites, then pinned, then normal tabs
-        // All sorted by order in descending order
-        let favoriteTabs = container.tabs
-            .filter { $0.type == .fav }
-            .sorted(by: { $0.order > $1.order })
-
-        let pinnedTabs = container.tabs
-            .filter { $0.type == .pinned }
-            .sorted(by: { $0.order > $1.order })
-
-        let normalTabs = container.tabs
-            .filter { $0.type == .normal }
-            .sorted(by: { $0.order > $1.order })
-
-        // Combine all tabs in the same order as the sidebar
-        let allTabs = favoriteTabs + pinnedTabs + normalTabs
+        let allTabs = sidebarOrderedTabs(in: container)
 
         // Handle special case: Command+9 selects the last tab
         let targetIndex = (index == 9) ? allTabs.count - 1 : index - 1
@@ -594,6 +579,57 @@ class TabManager: ObservableObject {
 
         let targetTab = allTabs[targetIndex]
         activateTab(targetTab)
+    }
+
+    /// The sidebar's own ordering: favourites, then pinned, then normal — each newest first.
+    /// Shared by index selection and by the up/down movement commands so keyboard
+    /// navigation always matches what is on screen.
+    private func sidebarOrderedTabs(in container: TabContainer) -> [Tab] {
+        let byOrder: (Tab, Tab) -> Bool = { $0.order > $1.order }
+        return container.tabs.filter { $0.type == .fav }.sorted(by: byOrder)
+            + container.tabs.filter { $0.type == .pinned }.sorted(by: byOrder)
+            + container.tabs.filter { $0.type == .normal }.sorted(by: byOrder)
+    }
+
+    /// Move the selection `offset` places through the sidebar order, wrapping at both ends.
+    func selectAdjacentTab(offset: Int) {
+        guard let container = activeContainer, let activeTab else { return }
+        let tabs = sidebarOrderedTabs(in: container)
+        guard tabs.count > 1, let current = tabs.firstIndex(where: { $0.id == activeTab.id }) else { return }
+
+        let target = (current + offset + tabs.count) % tabs.count
+        activateTab(tabs[target])
+    }
+
+    /// Move the active tab `offset` places within its own section of the sidebar.
+    /// Tabs never jump between sections — that is what pinning is for.
+    func moveActiveTab(offset: Int) {
+        guard let container = activeContainer, let activeTab else { return }
+        let section = sidebarOrderedTabs(in: container).filter { $0.type == activeTab.type }
+        guard let current = section.firstIndex(where: { $0.id == activeTab.id }) else { return }
+
+        let target = current + offset
+        guard target >= 0, target < section.count else { return }
+
+        container.reorderTabs(from: activeTab, to: section[target])
+        try? modelContext.save()
+    }
+
+    /// Close every normal tab in the active space, keeping pinned and favourite tabs.
+    /// Arc calls this "clear tabs"; it is the manual counterpart to the inactivity timer.
+    func archiveUnpinnedTabs() {
+        guard let container = activeContainer else { return }
+        for tab in container.tabs where tab.type == .normal {
+            closeTab(tab: tab, shouldTrackForRestore: true)
+        }
+    }
+
+    /// Activate the space at a 1-based index, using the same unsorted order the sidebar renders.
+    func selectContainerAtIndex(_ index: Int) {
+        let descriptor = FetchDescriptor<TabContainer>()
+        guard let allContainers = try? modelContext.fetch(descriptor) else { return }
+        guard index >= 1, index <= allContainers.count else { return }
+        activateContainer(allContainers[index - 1])
     }
 
     private func fetchContainers() -> [TabContainer] {

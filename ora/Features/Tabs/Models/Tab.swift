@@ -197,6 +197,37 @@ class Tab: ObservableObject, Identifiable {
         updateHeaderColor()
     }
 
+    func stopLoading() {
+        browserPage?.stopLoading()
+    }
+
+    // MARK: - Zoom
+
+    /// Discrete steps so repeated presses land on recognisable percentages,
+    /// matching how Safari and Arc step their zoom.
+    private static let zoomSteps: [CGFloat] = [0.5, 0.75, 0.85, 1.0, 1.15, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0]
+
+    func zoomIn() {
+        applyZoom { current in
+            Tab.zoomSteps.first { $0 > current + 0.001 } ?? Tab.zoomSteps[Tab.zoomSteps.count - 1]
+        }
+    }
+
+    func zoomOut() {
+        applyZoom { current in
+            Tab.zoomSteps.last { $0 < current - 0.001 } ?? Tab.zoomSteps[0]
+        }
+    }
+
+    func resetZoom() {
+        applyZoom { _ in 1.0 }
+    }
+
+    private func applyZoom(_ next: (CGFloat) -> CGFloat) {
+        guard let page = browserPage else { return }
+        page.pageZoom = next(page.pageZoom)
+    }
+
     func restoreTransientState(
         historyManager: HistoryManager,
         downloadManager: DownloadManager,
@@ -204,7 +235,9 @@ class Tab: ObservableObject, Identifiable {
         isPrivate: Bool
     ) {
         // Avoid double initialization
-        if browserPage != nil { return }
+        if browserPage != nil {
+            return
+        }
 
         if passwordCoordinator == nil {
             passwordCoordinator = PasswordAutofillCoordinator(tab: self)
@@ -232,7 +265,11 @@ class Tab: ObservableObject, Identifiable {
         self.syncBackgroundColorFromHex()
         // Load after a short delay to ensure layout
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.01) {
-            let url = if self.type != .normal { self.savedURL } else { self.url }
+            let url = if self.type != .normal {
+                self.savedURL
+            } else {
+                self.url
+            }
             page.load(URLRequest(url: url ?? self.url))
             self.isWebViewReady = true
         }

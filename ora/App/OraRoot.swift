@@ -194,7 +194,9 @@ struct OraRoot: View {
                 NotificationCenter.default.addObserver(forName: .findInPage, object: nil, queue: .main) { note in
                     Task { @MainActor in
                         guard note.object as? NSWindow === window ?? NSApp.keyWindow else { return }
-                        if let activeTab = tabManager.activeTab { appState.showFinderIn = activeTab.id }
+                        if let activeTab = tabManager.activeTab {
+                            appState.showFinderIn = activeTab.id
+                        }
                     }
                 }
                 NotificationCenter.default.addObserver(forName: .toggleFullURL, object: nil, queue: .main) { note in
@@ -228,7 +230,9 @@ struct OraRoot: View {
                 NotificationCenter.default.addObserver(forName: .togglePinTab, object: nil, queue: .main) { note in
                     Task { @MainActor in
                         guard note.object as? NSWindow === window ?? NSApp.keyWindow else { return }
-                        if let tab = tabManager.activeTab { tabManager.togglePinTab(tab) }
+                        if let tab = tabManager.activeTab {
+                            tabManager.togglePinTab(tab)
+                        }
                     }
                 }
                 NotificationCenter.default.addObserver(forName: .nextTab, object: nil, queue: .main) { note in
@@ -258,6 +262,82 @@ struct OraRoot: View {
                             tabManager.selectTabAtIndex(index)
                         }
                     }
+                }
+                NotificationCenter.default
+                    .addObserver(forName: .selectNextTabInOrder, object: nil, queue: .main) { note in
+                        Task { @MainActor in
+                            guard note.object as? NSWindow === window ?? NSApp.keyWindow else { return }
+                            tabManager.selectAdjacentTab(offset: 1)
+                        }
+                    }
+                NotificationCenter.default
+                    .addObserver(forName: .selectPreviousTabInOrder, object: nil, queue: .main) { note in
+                        Task { @MainActor in
+                            guard note.object as? NSWindow === window ?? NSApp.keyWindow else { return }
+                            tabManager.selectAdjacentTab(offset: -1)
+                        }
+                    }
+                NotificationCenter.default.addObserver(forName: .moveTabDown, object: nil, queue: .main) { note in
+                    Task { @MainActor in
+                        guard note.object as? NSWindow === window ?? NSApp.keyWindow else { return }
+                        tabManager.moveActiveTab(offset: 1)
+                    }
+                }
+                NotificationCenter.default.addObserver(forName: .moveTabUp, object: nil, queue: .main) { note in
+                    Task { @MainActor in
+                        guard note.object as? NSWindow === window ?? NSApp.keyWindow else { return }
+                        tabManager.moveActiveTab(offset: -1)
+                    }
+                }
+                NotificationCenter.default
+                    .addObserver(forName: .archiveUnpinnedTabs, object: nil, queue: .main) { note in
+                        Task { @MainActor in
+                            guard note.object as? NSWindow === window ?? NSApp.keyWindow else { return }
+                            tabManager.archiveUnpinnedTabs()
+                        }
+                    }
+                NotificationCenter.default
+                    .addObserver(forName: .selectContainerAtIndex, object: nil, queue: .main) { note in
+                        Task { @MainActor in
+                            guard note.object as? NSWindow === window ?? NSApp.keyWindow else { return }
+                            if let index = note.userInfo?["index"] as? Int {
+                                tabManager.selectContainerAtIndex(index)
+                            }
+                        }
+                    }
+                NotificationCenter.default.addObserver(forName: .stopLoading, object: nil, queue: .main) { note in
+                    Task { @MainActor in
+                        guard note.object as? NSWindow === window ?? NSApp.keyWindow else { return }
+                        tabManager.activeTab?.stopLoading()
+                    }
+                }
+                NotificationCenter.default.addObserver(forName: .zoomIn, object: nil, queue: .main) { note in
+                    Task { @MainActor in
+                        guard note.object as? NSWindow === window ?? NSApp.keyWindow else { return }
+                        tabManager.activeTab?.zoomIn()
+                    }
+                }
+                NotificationCenter.default.addObserver(forName: .zoomOut, object: nil, queue: .main) { note in
+                    Task { @MainActor in
+                        guard note.object as? NSWindow === window ?? NSApp.keyWindow else { return }
+                        tabManager.activeTab?.zoomOut()
+                    }
+                }
+                NotificationCenter.default.addObserver(forName: .zoomReset, object: nil, queue: .main) { note in
+                    Task { @MainActor in
+                        guard note.object as? NSWindow === window ?? NSApp.keyWindow else { return }
+                        tabManager.activeTab?.resetZoom()
+                    }
+                }
+                NotificationCenter.default.addObserver(forName: .toggleDownloads, object: nil, queue: .main) { note in
+                    guard note.object as? NSWindow === window ?? NSApp.keyWindow else { return }
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
+                        downloadManager.isShowingDownloadsHistory.toggle()
+                    }
+                }
+                NotificationCenter.default.addObserver(forName: .toggleFullscreen, object: nil, queue: .main) { note in
+                    guard note.object as? NSWindow === window ?? NSApp.keyWindow else { return }
+                    (window ?? NSApp.keyWindow)?.toggleFullScreen(nil)
                 }
                 NotificationCenter.default.addObserver(forName: .openURL, object: nil, queue: .main) { note in
                     Task { @MainActor in
