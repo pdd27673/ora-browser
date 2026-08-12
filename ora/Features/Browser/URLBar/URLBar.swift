@@ -29,6 +29,14 @@ struct URLBar: View {
 
     let onSidebarToggle: () -> Void
 
+    /// The tab this bar drives. Split panes pass their own; everywhere else leaves it
+    /// nil and follows the active tab as before.
+    var paneTab: Tab?
+
+    private var barTab: Tab? {
+        paneTab ?? tabManager.activeTab
+    }
+
     private var isEditing: Bool {
         appState.isURLBarEditing
     }
@@ -54,7 +62,7 @@ struct URLBar: View {
     }
 
     var buttonForegroundColor: Color {
-        return tabManager.activeTab.map { getForegroundColor($0).opacity(0.5) } ?? .gray
+        return barTab.map { getForegroundColor($0).opacity(0.5) } ?? .gray
     }
 
     private func shareCurrentPage(tab: Tab, sourceView: NSView, sourceRect: NSRect) {
@@ -73,7 +81,7 @@ struct URLBar: View {
     private func startEditing() {
         guard !isEditing else { return }
         // Pre-fill input before animation so the text field isn't empty on appear
-        if let tab = tabManager.activeTab {
+        if let tab = barTab {
             launcherInput = tab.url.absoluteString
         }
         withAnimation(.easeOut(duration: 0.25)) {
@@ -83,7 +91,7 @@ struct URLBar: View {
 
     private func setupInlineLauncher() {
         suppressInitialSearch = true
-        if launcherInput.isEmpty, let tab = tabManager.activeTab {
+        if launcherInput.isEmpty, let tab = barTab {
             launcherInput = tab.url.absoluteString
         }
         launcherViewModel.searchEngineService.setTheme(theme)
@@ -155,7 +163,7 @@ struct URLBar: View {
                 customEngine: customEngine
             )
             if let url = launcherViewModel.searchEngineService.createSearchURL(for: match, query: correctInput) {
-                tabManager.activeTab?.loadURL(url.absoluteString)
+                barTab?.loadURL(url.absoluteString)
             }
         }
         dismissEditing()
@@ -164,7 +172,7 @@ struct URLBar: View {
     // MARK: - Body
 
     var body: some View {
-        if let tab = tabManager.activeTab {
+        if let tab = barTab {
             HStack(spacing: 4) {
                 if toolbarManager.isToolbarHidden || sidebarManager.sidebarPosition == .secondary {
                     WindowControls(isFullscreen: appState.isFullscreen)
@@ -183,9 +191,9 @@ struct URLBar: View {
                 // Back button
                 URLBarButton(
                     systemName: "chevron.left",
-                    isEnabled: tabManager.activeTab?.canGoBack ?? false,
+                    isEnabled: barTab?.canGoBack ?? false,
                     foregroundColor: buttonForegroundColor,
-                    action: { tabManager.activeTab?.goBack() }
+                    action: { barTab?.goBack() }
                 )
                 .oraShortcut(KeyboardShortcuts.Navigation.back)
                 .oraShortcutHelp("Go Back", for: KeyboardShortcuts.Navigation.back)
@@ -193,9 +201,9 @@ struct URLBar: View {
                 // Forward button
                 URLBarButton(
                     systemName: "chevron.right",
-                    isEnabled: tabManager.activeTab?.canGoForward ?? false,
+                    isEnabled: barTab?.canGoForward ?? false,
                     foregroundColor: buttonForegroundColor,
-                    action: { tabManager.activeTab?.goForward() }
+                    action: { barTab?.goForward() }
                 )
                 .oraShortcut(KeyboardShortcuts.Navigation.forward)
                 .oraShortcutHelp("Go Forward", for: KeyboardShortcuts.Navigation.forward)
@@ -203,9 +211,9 @@ struct URLBar: View {
                 // Reload button
                 URLBarButton(
                     systemName: "arrow.clockwise",
-                    isEnabled: tabManager.activeTab != nil,
+                    isEnabled: barTab != nil,
                     foregroundColor: buttonForegroundColor,
-                    action: { tabManager.activeTab?.reload() }
+                    action: { barTab?.reload() }
                 )
                 .oraShortcut(KeyboardShortcuts.Navigation.reload)
                 .oraShortcutHelp("Reload This Page", for: KeyboardShortcuts.Navigation.reload)
@@ -232,7 +240,7 @@ struct URLBar: View {
                 URLBarMenuButton(
                     foregroundColor: buttonForegroundColor,
                     onShare: { sourceView, sourceRect in
-                        if let activeTab = tabManager.activeTab {
+                        if let activeTab = barTab {
                             shareCurrentPage(tab: activeTab, sourceView: sourceView, sourceRect: sourceRect)
                         }
                     }
@@ -261,7 +269,7 @@ struct URLBar: View {
                     .opacity(0)
                     .allowsHitTesting(false)
             )
-            .onChange(of: tabManager.activeTab?.id) { _, _ in
+            .onChange(of: barTab?.id) { _, _ in
                 if isEditing {
                     dismissEditing()
                 }
@@ -273,7 +281,7 @@ struct URLBar: View {
                 }
             }
             .onReceive(NotificationCenter.default.publisher(for: .copyAddressURL)) { _ in
-                if let activeTab = tabManager.activeTab {
+                if let activeTab = barTab {
                     ClipboardUtils.copyWithToast(
                         activeTab.url.absoluteString,
                         toastManager: toastManager
@@ -337,7 +345,7 @@ struct URLBar: View {
             .frame(maxWidth: .infinity, alignment: .leading)
 
             Button {
-                if let activeTab = tabManager.activeTab {
+                if let activeTab = barTab {
                     triggerCopy(activeTab.url.absoluteString)
                 }
             } label: {

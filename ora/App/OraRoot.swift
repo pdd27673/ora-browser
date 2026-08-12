@@ -21,6 +21,7 @@ struct OraRoot: View {
     @StateObject private var downloadManager: DownloadManager
     @StateObject private var privacyMode: PrivacyMode
     @StateObject private var sidebarManager = SidebarManager()
+    @StateObject private var splitManager = SplitViewManager()
     @StateObject private var toolbarManager = ToolbarManager()
     @StateObject private var dialogManager = DialogManager()
     private let toastManager = ToastManager.shared
@@ -98,6 +99,7 @@ struct OraRoot: View {
             .environmentObject(updateService)
             .environmentObject(privacyMode)
             .environmentObject(sidebarManager)
+            .environmentObject(splitManager)
             .environmentObject(toolbarManager)
             .environmentObject(dialogManager)
             .environmentObject(toastManager)
@@ -339,6 +341,49 @@ struct OraRoot: View {
                     guard note.object as? NSWindow === window ?? NSApp.keyWindow else { return }
                     (window ?? NSApp.keyWindow)?.toggleFullScreen(nil)
                 }
+                NotificationCenter.default.addObserver(forName: .addSplitPane, object: nil, queue: .main) { note in
+                    Task { @MainActor in
+                        guard note.object as? NSWindow === window ?? NSApp.keyWindow else { return }
+                        guard let container = tabManager.activeContainer,
+                              let currentID = tabManager.activeTab?.id else { return }
+
+                        // Open the next tab along in the new pane; fall back to a blank one
+                        // so ⌃⇧+ always produces a split rather than silently doing nothing.
+                        let candidate = container.tabs
+                            .filter { $0.id != currentID && !splitManager.paneTabIDs.contains($0.id) }
+                            .sorted { ($0.lastAccessedAt ?? .distantPast) > ($1.lastAccessedAt ?? .distantPast) }
+                            .first
+
+                        let newTab = candidate ?? tabManager.addTab(
+                            container: container,
+                            historyManager: historyManager,
+                            downloadManager: downloadManager,
+                            isPrivate: privacyMode.isPrivate
+                        )
+                        splitManager.addPane(newTab.id, currentTabID: currentID)
+                        tabManager.activateTab(id: newTab.id)
+                    }
+                }
+                NotificationCenter.default.addObserver(forName: .closeSplitPane, object: nil, queue: .main) { note in
+                    Task { @MainActor in
+                        guard note.object as? NSWindow === window ?? NSApp.keyWindow else { return }
+                        splitManager.closePane(at: splitManager.focusedIndex)
+                        if let focused = splitManager.focusedTabID {
+                            tabManager.activateTab(id: focused)
+                        }
+                    }
+                }
+                NotificationCenter.default
+                    .addObserver(forName: .focusSplitPaneAtIndex, object: nil, queue: .main) { note in
+                        Task { @MainActor in
+                            guard note.object as? NSWindow === window ?? NSApp.keyWindow else { return }
+                            guard let index = note.userInfo?["index"] as? Int else { return }
+                            splitManager.focusPane(at: index - 1)
+                            if let focused = splitManager.focusedTabID {
+                                tabManager.activateTab(id: focused)
+                            }
+                        }
+                    }
                 NotificationCenter.default.addObserver(forName: .openURL, object: nil, queue: .main) { note in
                     Task { @MainActor in
                         let targetWindow = window ?? NSApp.keyWindow

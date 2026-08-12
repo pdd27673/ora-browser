@@ -11,6 +11,7 @@ struct BrowserView: View {
     @EnvironmentObject private var privacyMode: PrivacyMode
     @EnvironmentObject private var sidebarManager: SidebarManager
     @EnvironmentObject private var toolbarManager: ToolbarManager
+    @EnvironmentObject private var splitManager: SplitViewManager
 
     @ObserveInjection var inject
 
@@ -108,6 +109,11 @@ struct BrowserView: View {
         .onReceive(NotificationCenter.default.publisher(for: .toggleSidebarPosition)) { _ in
             sidebarManager.toggleSidebarPosition()
         }
+        .onChange(of: tabManager.activeContainer?.tabs.count) { _, _ in
+            // A closed tab must not leave an empty pane behind.
+            guard splitManager.isSplit, let container = tabManager.activeContainer else { return }
+            splitManager.prune(keeping: Set(container.tabs.map(\.id)))
+        }
         .onChange(of: downloadManager.isShowingDownloadsHistory) { _, isOpen in
             if sidebarManager.isSidebarHidden {
                 if isOpen {
@@ -118,6 +124,11 @@ struct BrowserView: View {
             }
         }
         .onChange(of: tabManager.activeTab) { oldTab, newTab in
+            // Picking a tab from the sidebar while split retargets the focused pane
+            // rather than tearing the split down. Already-shown tabs just take focus.
+            if let newTab, splitManager.isSplit {
+                splitManager.replaceFocusedPane(with: newTab.id)
+            }
             if showFloatingSidebar {
                 oldTab?.evaluateJavaScript(Self.removeShieldJS)
                 injectSidebarMouseShield(visible: true)

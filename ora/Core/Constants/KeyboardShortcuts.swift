@@ -180,6 +180,35 @@ enum KeyboardShortcuts {
         )
     }
 
+    // MARK: - Split View
+
+    enum Split {
+        static let add = KeyboardShortcutDefinition(
+            id: "split.add",
+            name: "Add Split",
+            category: "Split View",
+            defaultChord: KeyChord(keyEquivalent: .init("+"), modifiers: [.control, .shift])
+        )
+        static let close = KeyboardShortcutDefinition(
+            id: "split.close",
+            name: "Close Split",
+            category: "Split View",
+            defaultChord: KeyChord(keyEquivalent: .init("-"), modifiers: [.control, .shift])
+        )
+        /// ⌃⇧1…⌃⇧4, matching Arc and `SplitViewManager.maxPanes`.
+        static let focusPanes: [KeyboardShortcutDefinition] = (1 ... SplitViewManager.maxPanes).map { index in
+            KeyboardShortcutDefinition(
+                id: "split.focusPane\(index)",
+                name: "Focus Split \(index)",
+                category: "Split View",
+                defaultChord: KeyChord(
+                    keyEquivalent: .init(Character("\(index)")),
+                    modifiers: [.control, .shift]
+                )
+            )
+        }
+    }
+
     // MARK: - Spaces
 
     enum Spaces {
@@ -397,9 +426,12 @@ enum KeyboardShortcuts {
         // Zoom
         Zoom.zoomIn, Zoom.zoomOut, Zoom.reset,
 
+        // Split View
+        Split.add, Split.close,
+
         // App
         App.toggleSidebar, App.toggleToolbar
-    ] + Spaces.all
+    ] + Spaces.all + Split.focusPanes
 
     /// Get shortcuts grouped by category for settings display
     static var itemsByCategory: [(category: String, items: [KeyboardShortcutDefinition])] {

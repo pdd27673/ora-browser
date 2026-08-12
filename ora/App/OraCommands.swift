@@ -241,6 +241,31 @@ struct OraCommands: Commands {
             }
         }
 
+        CommandMenu("Split View") {
+            Button("Add Split") {
+                NotificationCenter.default.post(name: .addSplitPane, object: NSApp.keyWindow)
+            }
+            .keyboardShortcut(KeyboardShortcuts.Split.add.keyboardShortcut)
+
+            Button("Close Split") {
+                NotificationCenter.default.post(name: .closeSplitPane, object: NSApp.keyWindow)
+            }
+            .keyboardShortcut(KeyboardShortcuts.Split.close.keyboardShortcut)
+
+            Divider()
+
+            ForEach(Array(KeyboardShortcuts.Split.focusPanes.enumerated()), id: \.element.id) { index, definition in
+                Button(definition.name) {
+                    NotificationCenter.default.post(
+                        name: .focusSplitPaneAtIndex,
+                        object: NSApp.keyWindow,
+                        userInfo: ["index": index + 1]
+                    )
+                }
+                .keyboardShortcut(definition.keyboardShortcut)
+            }
+        }
+
         CommandMenu("Spaces") {
             ForEach(Array(KeyboardShortcuts.Spaces.all.enumerated()), id: \.element.id) { index, definition in
                 Button(definition.name) {

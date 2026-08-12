@@ -7,6 +7,10 @@ struct BrowserWebContentView: View {
     @EnvironmentObject private var toolbarManager: ToolbarManager
     let tab: Tab
 
+    /// Set when this view is one pane of a split, so its URL bar shows its own tab
+    /// rather than whichever tab is active.
+    var isSplitPane: Bool = false
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if !toolbarManager.isToolbarHidden {
@@ -15,7 +19,8 @@ struct BrowserWebContentView: View {
                         NotificationCenter.default.post(
                             name: .toggleSidebar, object: nil
                         )
-                    }
+                    },
+                    paneTab: isSplitPane ? tab : nil
                 )
                 .zIndex(1)
                 .transition(

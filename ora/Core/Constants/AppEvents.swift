@@ -36,6 +36,11 @@ extension Notification.Name {
     static let findNextMatch = Notification.Name("FindNextMatch")
     static let findPreviousMatch = Notification.Name("FindPreviousMatch")
 
+    /// Split view
+    static let addSplitPane = Notification.Name("AddSplitPane")
+    static let closeSplitPane = Notification.Name("CloseSplitPane")
+    static let focusSplitPaneAtIndex = Notification.Name("FocusSplitPaneAtIndex") // userInfo: ["index": Int]
+
     /// Misc chrome
     static let stopLoading = Notification.Name("StopLoading")
     static let toggleDownloads = Notification.Name("ToggleDownloads")

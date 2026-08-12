@@ -553,6 +553,19 @@ class TabManager: ObservableObject {
         cleanupTimer?.invalidate()
     }
 
+    /// Look up a tab by its persistent id across every container.
+    func tab(withID id: UUID) -> Tab? {
+        if let tab = activeContainer?.tabs.first(where: { $0.id == id }) {
+            return tab
+        }
+        for container in fetchContainers() {
+            if let tab = container.tabs.first(where: { $0.id == id }) {
+                return tab
+            }
+        }
+        return nil
+    }
+
     /// Activate a tab by its persistent id. If the tab is in a
     /// different container, also activate that container.
     func activateTab(id: UUID) {
