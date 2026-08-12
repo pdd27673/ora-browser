@@ -184,10 +184,22 @@ schemes:
       config: Debug
       targets:
         - oraTests
-        - oraUITests
     profile:
       config: Release
     analyze:
       config: Debug
     archive:
       config: Release
+
+  # Separate so the UI bundle's signing requirements never affect `ora`'s
+  # unit-test command, which builds unsigned.
+  ora-uitests:
+    shared: true
+    build:
+      targets:
+        ora: all
+        oraUITests: [test]
+    test:
+      config: Debug
+      targets:
+        - oraUITests
