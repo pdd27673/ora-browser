@@ -20,6 +20,7 @@ struct ContainerView: View {
             if toolbarManager.isToolbarHidden {
                 SidebarURLDisplay()
             }
+            ExtensionButtonsRow()
             if !privacyMode.isPrivate {
                 FavTabsGrid(
                     tabs: favoriteTabs,
@@ -54,13 +55,6 @@ struct ContainerView: View {
 
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 16) {
-                    if splitMemberTabs.count > 1 {
-                        SplitTabGroupItem(
-                            tabs: splitMemberTabs,
-                            onSelect: selectTab,
-                            onClose: removeTab
-                        )
-                    }
                     if !privacyMode.isPrivate {
                         PinnedTabsList(
                             tabs: pinnedTabs,
@@ -89,6 +83,7 @@ struct ContainerView: View {
                     }
                     NormalTabsList(
                         tabs: normalTabs,
+                        splitTabs: splitMemberTabs,
                         draggedItem: $draggedItem,
                         onDrag: dragTab,
                         onSelect: selectTab,
@@ -121,13 +116,13 @@ struct ContainerView: View {
     private var favoriteTabs: [Tab] {
         return container.tabs
             .sorted(by: { $0.order > $1.order })
-            .filter { $0.type == .fav && !isGrouped($0) }
+            .filter { $0.type == .fav && !isGrouped($0) && $0.folder == nil }
     }
 
     private var pinnedTabs: [Tab] {
         return container.tabs
             .sorted(by: { $0.order > $1.order })
-            .filter { $0.type == .pinned && !isGrouped($0) }
+            .filter { $0.type == .pinned && !isGrouped($0) && $0.folder == nil }
     }
 
     private var normalTabs: [Tab] {
@@ -137,7 +132,7 @@ struct ContainerView: View {
     }
 
     private var folders: [Folder] {
-        container.folders.sorted { $0.name.caseInsensitiveCompare($1.name) == .orderedAscending }
+        container.folders.sorted { $0.createdAt < $1.createdAt }
     }
 
     private func addNewTab() {

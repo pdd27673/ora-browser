@@ -3,6 +3,8 @@ import SwiftUI
 
 struct NormalTabsList: View {
     let tabs: [Tab]
+    /// Split members, rendered as one grouped pill among the regular tabs.
+    let splitTabs: [Tab]
     @Binding var draggedItem: UUID?
     let onDrag: (UUID) -> NSItemProvider
     let onSelect: (Tab) -> Void
@@ -23,6 +25,13 @@ struct NormalTabsList: View {
     var body: some View {
         VStack(spacing: 8) {
             NewTabButton(addNewTab: onAddNewTab)
+            if splitTabs.count > 1 {
+                SplitTabGroupItem(
+                    tabs: splitTabs,
+                    onSelect: onSelect,
+                    onClose: onClose
+                )
+            }
             ForEach(tabs) { tab in
                 TabItem(
                     tab: tab,

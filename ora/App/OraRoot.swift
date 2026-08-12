@@ -119,6 +119,9 @@ struct OraRoot: View {
                     await AdBlockService.shared.start(containerIDs: containerIDs)
                 }
                 Task { await ExtensionManager.shared.loadPersisted() }
+                if !privacyMode.isPrivate {
+                    ExtensionManager.shared.attach(tabManager: tabManager)
+                }
 
                 // Dialog keyboard shortcuts (highest priority — checked first)
                 keyModifierListener.registerKeyDownHandler { event in

@@ -238,7 +238,7 @@ struct TabItem: View {
         }
         .disabled(tabManager.isActive(tab) || splitManager.contains(tab.id))
 
-        if tab.type == .normal {
+        Group {
             Menu("Move to Folder") {
                 Button {
                     let folder = tabManager.createFolder(named: "New Folder", in: tab.container)

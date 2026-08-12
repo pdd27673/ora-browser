@@ -164,6 +164,11 @@ final class BrowserPage: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         set { webView.pageZoom = newValue }
     }
 
+    /// The underlying web view, exposed for the web-extension tab adapter only.
+    var wkWebView: WKWebView {
+        webView
+    }
+
     func evaluateJavaScript(_ script: String, completion: ((Any?, Error?) -> Void)? = nil) {
         webView.evaluateJavaScript(script, completionHandler: completion)
     }

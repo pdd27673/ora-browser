@@ -144,6 +144,9 @@ struct BrowserView: View {
             if let newTab, let paneIndex = splitManager.indexOfPane(showing: newTab.id) {
                 splitManager.focusPane(at: paneIndex)
             }
+            if !privacyMode.isPrivate {
+                ExtensionManager.shared.notifyTabActivated(newTab, previous: oldTab)
+            }
             if showFloatingSidebar {
                 oldTab?.evaluateJavaScript(Self.removeShieldJS)
                 injectSidebarMouseShield(visible: true)

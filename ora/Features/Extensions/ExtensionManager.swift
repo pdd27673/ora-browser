@@ -8,12 +8,16 @@ private let logger = Logger(subsystem: "com.orabrowser.ora", category: "Extensio
 /// Loads WebExtensions (unpacked, manifest.json-style — the Chrome/Firefox format)
 /// through WebKit's native `WKWebExtension` support, available from macOS 15.4.
 ///
-/// v1 scope: content scripts, declarative blocking, storage and messaging — everything a
-/// loaded extension does inside pages. Toolbar popups and browser-action UI are not
-/// surfaced yet.
+/// Content scripts, blocking, storage and messaging work inside pages; action buttons
+/// appear in the sidebar and open their popups anchored to the button. Tab and window
+/// state is bridged through the adapters in ExtensionBridge.swift.
 @MainActor
-final class ExtensionManager: ObservableObject {
+final class ExtensionManager: NSObject, ObservableObject {
     static let shared = ExtensionManager()
+
+    override private init() {
+        super.init()
+    }
 
     struct InstalledExtension: Identifiable, Equatable {
         let id: String
@@ -37,6 +41,13 @@ final class ExtensionManager: ObservableObject {
     private let pathsDefaultsKey = "ora.extensions.paths"
     private var controllerStorage: Any?
     private var contextsByID: [String: Any] = [:]
+
+    // Tab/window bridging so extensions can resolve tabs.query, activeTab and
+    // per-tab actions against Ora's real state.
+    private var windowAdapterStorage: Any?
+    private var tabAdapters: [UUID: Any] = [:]
+    /// Anchor for the next action popup, captured when its toolbar button is clicked.
+    private weak var pendingPopupAnchor: NSView?
 
     @available(macOS 15.4, *)
     var controller: WKWebExtensionController {
@@ -110,5 +121,95 @@ final class ExtensionManager: ObservableObject {
 
     private func persistPaths() {
         UserDefaults.standard.set(installed.map(\.url.path), forKey: pathsDefaultsKey)
+    }
+
+    // MARK: - Tab and window bridging
+
+    /// Hooks the main window's tab manager up as the extension world's window.
+    /// Called once from the main (non-private) browser root.
+    func attach(tabManager: TabManager) {
+        guard #available(macOS 15.4, *) else { return }
+        controller.delegate = self
+        if windowAdapterStorage == nil {
+            let adapter = ExtensionWindowAdapter(tabManager: tabManager)
+            windowAdapterStorage = adapter
+            controller.didOpenWindow(adapter)
+            controller.didFocusWindow(adapter)
+        }
+    }
+
+    @available(macOS 15.4, *)
+    var windowAdapterIfAny: ExtensionWindowAdapter? {
+        windowAdapterStorage as? ExtensionWindowAdapter
+    }
+
+    @available(macOS 15.4, *)
+    func tabAdapter(for tab: Tab) -> ExtensionTabAdapter {
+        if let existing = tabAdapters[tab.id] as? ExtensionTabAdapter, existing.tab != nil {
+            return existing
+        }
+        let adapter = ExtensionTabAdapter(tab: tab)
+        tabAdapters[tab.id] = adapter
+        return adapter
+    }
+
+    /// Keeps extensions' idea of the active tab current; drives `activeTab` grants.
+    func notifyTabActivated(_ tab: Tab?, previous: Tab?) {
+        guard #available(macOS 15.4, *), windowAdapterStorage != nil else { return }
+        guard let tab else { return }
+        let previousAdapter = previous.map { tabAdapter(for: $0) }
+        controller.didActivateTab(tabAdapter(for: tab), previousActiveTab: previousAdapter)
+    }
+
+    // MARK: - Action popups
+
+    /// Toolbar-button click: runs the extension's action for the active tab. WebKit
+    /// calls back through the delegate when the action wants its popup shown.
+    func performAction(for item: InstalledExtension, anchor: NSView, activeTab: Tab?) {
+        guard #available(macOS 15.4, *) else { return }
+        guard let context = contextsByID[item.id] as? WKWebExtensionContext else { return }
+        pendingPopupAnchor = anchor
+        context.performAction(for: activeTab.map { tabAdapter(for: $0) })
+    }
+
+    func actionIcon(for item: InstalledExtension, size: CGFloat) -> NSImage? {
+        guard #available(macOS 15.4, *) else { return nil }
+        guard let context = contextsByID[item.id] as? WKWebExtensionContext else { return nil }
+        let squareSize = CGSize(width: size, height: size)
+        return context.action(for: nil)?.icon(for: squareSize)
+            ?? context.webExtension.icon(for: squareSize)
+    }
+}
+
+@available(macOS 15.4, *)
+extension ExtensionManager: WKWebExtensionControllerDelegate {
+    nonisolated func webExtensionController(
+        _: WKWebExtensionController,
+        openWindowsFor _: WKWebExtensionContext
+    ) -> [any WKWebExtensionWindow] {
+        MainActor.assumeIsolated {
+            windowAdapterIfAny.map { [$0] } ?? []
+        }
+    }
+
+    nonisolated func webExtensionController(
+        _: WKWebExtensionController,
+        focusedWindowFor _: WKWebExtensionContext
+    ) -> (any WKWebExtensionWindow)? {
+        MainActor.assumeIsolated { windowAdapterIfAny }
+    }
+
+    nonisolated func webExtensionController(
+        _: WKWebExtensionController,
+        presentActionPopup action: WKWebExtension.Action,
+        for _: WKWebExtensionContext,
+        completionHandler: @escaping ((any Error)?) -> Void
+    ) {
+        Task { @MainActor in
+            if let popover = action.popupPopover, let anchor = self.pendingPopupAnchor {
+                popover.show(relativeTo: anchor.bounds, of: anchor, preferredEdge: .maxY)
+            }
+            completionHandler(nil)
+        }
     }
 }
