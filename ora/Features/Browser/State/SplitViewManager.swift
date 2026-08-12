@@ -2,10 +2,12 @@ import SwiftUI
 
 /// Tracks which tabs are shown side by side in the content area.
 ///
-/// A split is a property of the window, not of a space: the panes hold tab ids and the
-/// focused pane's tab is always the `TabManager`'s active tab, so everything that already
-/// reads `activeTab` — the URL bar's actions, keyboard commands, the sidebar highlight —
-/// keeps working untouched.
+/// A split behaves like Arc's: it is an arrangement its member tabs belong to, not a mode
+/// the window is stuck in. The split renders only while the active tab is a member —
+/// selecting any other tab shows that tab alone and leaves the split intact, and coming
+/// back to a member tab brings the whole split back. The focused pane's tab is always the
+/// `TabManager`'s active tab, so everything that already reads `activeTab` — the URL bar's
+/// actions, keyboard commands, the sidebar highlight — keeps working untouched.
 @MainActor
 final class SplitViewManager: ObservableObject {
     /// Arc caps splits at four panes; more than that and each pane is too narrow to browse.
@@ -65,16 +67,18 @@ final class SplitViewManager: ObservableObject {
         paneTabIDs.firstIndex(of: tabID)
     }
 
-    /// Points the focused pane at a different tab — what selecting a sidebar tab does
-    /// while a split is open, rather than tearing the split down.
-    func replaceFocusedPane(with tabID: UUID) {
-        guard isSplit, paneTabIDs.indices.contains(focusedIndex) else { return }
-        // Focus the existing pane instead of showing one tab twice.
-        if let existing = indexOfPane(showing: tabID) {
-            focusedIndex = existing
-            return
+    func contains(_ tabID: UUID) -> Bool {
+        paneTabIDs.contains(tabID)
+    }
+
+    /// Puts an existing tab side by side with the active one — the sidebar's
+    /// "Open in Split View". Starts a fresh split when the active tab isn't in one.
+    func splitWithActive(_ tabID: UUID, activeTabID: UUID?) {
+        guard tabID != activeTabID else { return }
+        if isSplit, let activeTabID, !contains(activeTabID) {
+            closeSplit()
         }
-        paneTabIDs[focusedIndex] = tabID
+        addPane(tabID, currentTabID: activeTabID)
     }
 
     /// Drops panes whose tabs no longer exist, e.g. after a tab is closed.

@@ -97,6 +97,7 @@ struct TabItem: View {
     @EnvironmentObject var historyManager: HistoryManager
     @EnvironmentObject var downloadManager: DownloadManager
     @EnvironmentObject var privacyMode: PrivacyMode
+    @EnvironmentObject var splitManager: SplitViewManager
     let availableContainers: [TabContainer]
 
     @Environment(\.theme) private var theme
@@ -112,6 +113,9 @@ struct TabItem: View {
                 isPlayingMedia: tab.isPlayingMedia
             )
             tabTitle
+            if splitManager.contains(tab.id) {
+                splitBadge
+            }
             Spacer()
             actionButton
         }
@@ -180,6 +184,14 @@ struct TabItem: View {
             .lineLimit(1)
     }
 
+    /// Marks tabs that are part of the current split arrangement.
+    private var splitBadge: some View {
+        Image(systemName: "rectangle.split.2x1")
+            .font(.system(size: 9, weight: .semibold))
+            .foregroundColor(textColor.opacity(0.55))
+            .help("In Split View")
+    }
+
     private var backgroundColor: Color {
         if isDragging {
             return theme.activeTabBackground.opacity(0.1)
@@ -228,6 +240,14 @@ struct TabItem: View {
             Label("Duplicate Tab", systemImage: "doc.on.doc")
         }
         .disabled(!tab.isWebViewReady)
+
+        Button {
+            splitManager.splitWithActive(tab.id, activeTabID: tabManager.activeTab?.id)
+            tabManager.activateTab(id: tab.id)
+        } label: {
+            Label("Open in Split View", systemImage: "rectangle.split.2x1")
+        }
+        .disabled(tabManager.isActive(tab) || splitManager.contains(tab.id))
 
         Divider()
 

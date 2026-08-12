@@ -7,6 +7,7 @@ struct BrowserSplitView: View {
     @EnvironmentObject var sidebarManager: SidebarManager
     @EnvironmentObject var toastManager: ToastManager
     @EnvironmentObject var splitManager: SplitViewManager
+    @Environment(\.theme) private var theme
 
     private var targetSide: SplitSide {
         sidebarManager.sidebarPosition == .primary ? .primary : .secondary
@@ -76,9 +77,16 @@ struct BrowserSplitView: View {
         }
     }
 
+    /// The split renders only while the active tab is one of its members; any other tab
+    /// shows alone, and the split is waiting untouched when a member is selected again.
+    private var isShowingSplit: Bool {
+        guard splitManager.isSplit, let activeTab = tabManager.activeTab else { return false }
+        return splitManager.contains(activeTab.id)
+    }
+
     private func contentView() -> some View {
         Group {
-            if splitManager.isSplit {
+            if isShowingSplit {
                 splitPanes(splitManager.paneTabIDs)
             } else if let activeTab = tabManager.activeTab {
                 BrowserContentContainer {
@@ -122,22 +130,32 @@ struct BrowserSplitView: View {
         )
     }
 
+    /// Matches BrowserContentContainer's clip radius so the ring hugs the content edge.
+    private var paneCornerRadius: CGFloat {
+        if #available(macOS 26, *) {
+            13
+        } else {
+            6
+        }
+    }
+
     @ViewBuilder
     private func pane(for tabID: UUID?) -> some View {
         if let tabID, let tab = tabManager.tab(withID: tabID) {
             let isFocused = splitManager.focusedTabID == tabID
             BrowserContentContainer {
                 BrowserWebContentView(tab: tab, isSplitPane: true)
-            }
-            .overlay {
-                // The unfocused panes read as inactive without dimming their content.
-                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .strokeBorder(
-                        isFocused ? Color.accentColor.opacity(0.55) : .clear,
-                        lineWidth: 2
-                    )
-                    .padding(6)
-                    .allowsHitTesting(false)
+                    .overlay {
+                        // Drawn inside the container so the clip shape trims it to the
+                        // pane's own rounded edge. Neutral rather than the accent color:
+                        // it should read as "this pane has focus", not as decoration.
+                        RoundedRectangle(cornerRadius: paneCornerRadius, style: .continuous)
+                            .strokeBorder(
+                                theme.foreground.opacity(isFocused ? 0.28 : 0.08),
+                                lineWidth: 1
+                            )
+                            .allowsHitTesting(false)
+                    }
             }
             .onTapGesture {
                 focusPane(showing: tabID)

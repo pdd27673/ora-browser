@@ -37,8 +37,17 @@ struct URLBar: View {
         paneTab ?? tabManager.activeTab
     }
 
+    /// True for the single bar outside a split, and for the focused pane's bar inside one.
+    /// Gates the responders that must exist exactly once — ⌘L and ⇧⌘C.
+    private var isFocusedBar: Bool {
+        guard let paneTab else { return true }
+        return tabManager.isActive(paneTab)
+    }
+
     private var isEditing: Bool {
-        appState.isURLBarEditing
+        // Gated on the editing tab id so that, with several bars on screen in a split,
+        // only the bar that was clicked enters editing.
+        appState.isURLBarEditing && appState.urlBarEditingTabID == barTab?.id
     }
 
     // MARK: - Helpers
@@ -80,10 +89,16 @@ struct URLBar: View {
 
     private func startEditing() {
         guard !isEditing else { return }
+        // Editing a pane's bar also makes that pane the focused one, matching what
+        // clicking into it means.
+        if let paneTab {
+            tabManager.activateTab(id: paneTab.id)
+        }
         // Pre-fill input before animation so the text field isn't empty on appear
         if let tab = barTab {
             launcherInput = tab.url.absoluteString
         }
+        appState.urlBarEditingTabID = barTab?.id
         withAnimation(.easeOut(duration: 0.25)) {
             appState.isURLBarEditing = true
         }
@@ -147,6 +162,7 @@ struct URLBar: View {
             withAnimation(.easeOut(duration: 0.2)) {
                 appState.isURLBarEditing = false
             }
+            appState.urlBarEditingTabID = nil
         }
     }
 
@@ -262,12 +278,18 @@ struct URLBar: View {
                     .fill(tab.backgroundColor)
             )
             .animation(.easeOut(duration: 0.25), value: isEditing)
-            // Hidden button for keyboard shortcut
+            // Hidden button for keyboard shortcut. Only the focused pane's bar registers
+            // it — several bars are on screen in a split, and each registering ⌘L would
+            // leave SwiftUI to pick one arbitrarily.
             .overlay(
-                Button("") { startEditing() }
-                    .oraShortcut(KeyboardShortcuts.Address.focus)
-                    .opacity(0)
-                    .allowsHitTesting(false)
+                Group {
+                    if isFocusedBar {
+                        Button("") { startEditing() }
+                            .oraShortcut(KeyboardShortcuts.Address.focus)
+                            .opacity(0)
+                            .allowsHitTesting(false)
+                    }
+                }
             )
             .onChange(of: barTab?.id) { _, _ in
                 if isEditing {
@@ -281,7 +303,9 @@ struct URLBar: View {
                 }
             }
             .onReceive(NotificationCenter.default.publisher(for: .copyAddressURL)) { _ in
-                if let activeTab = barTab {
+                // Focused bar only: in a split every bar receives this notification,
+                // and each copying its own URL would race for the clipboard.
+                if isFocusedBar, let activeTab = barTab {
                     ClipboardUtils.copyWithToast(
                         activeTab.url.absoluteString,
                         toastManager: toastManager

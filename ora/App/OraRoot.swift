@@ -1,3 +1,4 @@
+import Carbon.HIToolbox
 import Foundation
 import Inject
 import SwiftData
@@ -148,6 +149,37 @@ struct OraRoot: View {
                         }
                     }
                     return false
+                }
+
+                // Split view chords, matched by key code rather than SwiftUI key
+                // equivalents: ⌃⇧+ types "+" only through shift (and ⌃⇧1 types "!"),
+                // so character-based matching can never see these combinations.
+                keyModifierListener.registerKeyDownHandler { event in
+                    let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+                    guard flags == [.control, .shift] else { return false }
+
+                    let post: (Notification.Name, Int?) -> Bool = { name, index in
+                        DispatchQueue.main.async {
+                            NotificationCenter.default.post(
+                                name: name,
+                                object: NSApp.keyWindow,
+                                userInfo: index.map { ["index": $0] }
+                            )
+                        }
+                        return true
+                    }
+
+                    switch Int(event.keyCode) {
+                    case kVK_ANSI_Equal, kVK_ANSI_KeypadPlus:
+                        return post(.addSplitPane, nil)
+                    case kVK_ANSI_Minus, kVK_ANSI_KeypadMinus:
+                        return post(.closeSplitPane, nil)
+                    case kVK_ANSI_1: return post(.focusSplitPaneAtIndex, 1)
+                    case kVK_ANSI_2: return post(.focusSplitPaneAtIndex, 2)
+                    case kVK_ANSI_3: return post(.focusSplitPaneAtIndex, 3)
+                    case kVK_ANSI_4: return post(.focusSplitPaneAtIndex, 4)
+                    default: return false
+                    }
                 }
 
                 // Cmd+Q quit confirmation
@@ -347,14 +379,16 @@ struct OraRoot: View {
                         guard let container = tabManager.activeContainer,
                               let currentID = tabManager.activeTab?.id else { return }
 
-                        // Open the next tab along in the new pane; fall back to a blank one
-                        // so ⌃⇧+ always produces a split rather than silently doing nothing.
-                        let candidate = container.tabs
-                            .filter { $0.id != currentID && !splitManager.paneTabIDs.contains($0.id) }
-                            .sorted { ($0.lastAccessedAt ?? .distantPast) > ($1.lastAccessedAt ?? .distantPast) }
-                            .first
+                        // A split left behind by other tabs shouldn't swallow this one:
+                        // splitting a non-member starts a fresh split around it.
+                        if splitManager.isSplit, !splitManager.contains(currentID) {
+                            splitManager.closeSplit()
+                        }
+                        guard splitManager.canAddPane else { return }
 
-                        let newTab = candidate ?? tabManager.addTab(
+                        // The new pane is always a fresh empty tab — never an existing
+                        // one yanked out of the sidebar — and opens ready to type into.
+                        let newTab = tabManager.addTab(
                             container: container,
                             historyManager: historyManager,
                             downloadManager: downloadManager,
@@ -362,11 +396,16 @@ struct OraRoot: View {
                         )
                         splitManager.addPane(newTab.id, currentTabID: currentID)
                         tabManager.activateTab(id: newTab.id)
+                        appState.urlBarEditingTabID = newTab.id
+                        appState.isURLBarEditing = true
                     }
                 }
                 NotificationCenter.default.addObserver(forName: .closeSplitPane, object: nil, queue: .main) { note in
                     Task { @MainActor in
                         guard note.object as? NSWindow === window ?? NSApp.keyWindow else { return }
+                        // Only acts while the split is actually on screen.
+                        guard let activeID = tabManager.activeTab?.id,
+                              splitManager.contains(activeID) else { return }
                         splitManager.closePane(at: splitManager.focusedIndex)
                         if let focused = splitManager.focusedTabID {
                             tabManager.activateTab(id: focused)
@@ -378,6 +417,8 @@ struct OraRoot: View {
                         Task { @MainActor in
                             guard note.object as? NSWindow === window ?? NSApp.keyWindow else { return }
                             guard let index = note.userInfo?["index"] as? Int else { return }
+                            guard let activeID = tabManager.activeTab?.id,
+                                  splitManager.contains(activeID) else { return }
                             splitManager.focusPane(at: index - 1)
                             if let focused = splitManager.focusedTabID {
                                 tabManager.activateTab(id: focused)

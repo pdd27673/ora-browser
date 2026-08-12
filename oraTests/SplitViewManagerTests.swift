@@ -67,35 +67,45 @@ struct SplitViewManagerTests {
         #expect(manager.focusedIndex == 1)
     }
 
-    @Test func replacingTheFocusedPaneRetargetsItInPlace() {
-        let manager = SplitViewManager()
-        let tabs = ids(3)
-        manager.addPane(tabs[1], currentTabID: tabs[0])
-        manager.focusPane(at: 0)
-
-        manager.replaceFocusedPane(with: tabs[2])
-
-        #expect(manager.paneTabIDs == [tabs[2], tabs[1]])
-    }
-
-    @Test func replacingWithATabAlreadyShownJustFocusesThatPane() {
+    @Test func splittingWithTheActiveTabSeedsAFreshSplit() {
         let manager = SplitViewManager()
         let tabs = ids(2)
-        manager.addPane(tabs[1], currentTabID: tabs[0])
 
-        manager.replaceFocusedPane(with: tabs[0])
+        manager.splitWithActive(tabs[1], activeTabID: tabs[0])
 
         #expect(manager.paneTabIDs == tabs)
-        #expect(manager.focusedIndex == 0)
+        #expect(manager.focusedTabID == tabs[1])
     }
 
-    @Test func replacingDoesNothingWhenThereIsNoSplit() {
+    @Test func splittingWhileTheActiveTabIsOutsideAnOldSplitReplacesIt() {
+        let manager = SplitViewManager()
+        let tabs = ids(4)
+        manager.addPane(tabs[1], currentTabID: tabs[0])
+
+        // tabs[2] is active but not a member; splitting it with tabs[3]
+        // must not graft onto the stale arrangement.
+        manager.splitWithActive(tabs[3], activeTabID: tabs[2])
+
+        #expect(manager.paneTabIDs == [tabs[2], tabs[3]])
+    }
+
+    @Test func splittingATabWithItselfIsIgnored() {
         let manager = SplitViewManager()
         let tab = UUID()
 
-        manager.replaceFocusedPane(with: tab)
+        manager.splitWithActive(tab, activeTabID: tab)
 
         #expect(manager.paneTabIDs.isEmpty)
+    }
+
+    @Test func membershipReflectsOnlyCurrentPanes() {
+        let manager = SplitViewManager()
+        let tabs = ids(3)
+        manager.addPane(tabs[1], currentTabID: tabs[0])
+
+        #expect(manager.contains(tabs[0]))
+        #expect(manager.contains(tabs[1]))
+        #expect(!manager.contains(tabs[2]))
     }
 
     @Test func pruningDropsPanesForClosedTabs() {

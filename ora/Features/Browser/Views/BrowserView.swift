@@ -124,10 +124,10 @@ struct BrowserView: View {
             }
         }
         .onChange(of: tabManager.activeTab) { oldTab, newTab in
-            // Picking a tab from the sidebar while split retargets the focused pane
-            // rather than tearing the split down. Already-shown tabs just take focus.
-            if let newTab, splitManager.isSplit {
-                splitManager.replaceFocusedPane(with: newTab.id)
+            // Selecting a member tab focuses its pane; selecting anything else simply
+            // shows that tab alone — the split stays intact for when a member returns.
+            if let newTab, let paneIndex = splitManager.indexOfPane(showing: newTab.id) {
+                splitManager.focusPane(at: paneIndex)
             }
             if showFloatingSidebar {
                 oldTab?.evaluateJavaScript(Self.removeShieldJS)

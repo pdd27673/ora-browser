@@ -67,6 +67,9 @@ class AppState: ObservableObject {
     @Published var isFloatingTabSwitchVisible: Bool = false
     @Published var isFullscreen: Bool = false
     @Published var isURLBarEditing: Bool = false
+    /// Which tab's URL bar is editing. With split panes on screen there are several bars;
+    /// without this only the first one would capture every edit.
+    @Published var urlBarEditingTabID: UUID?
 }
 
 @main
