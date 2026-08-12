@@ -9,6 +9,7 @@ struct EditContainerModal: View {
 
     @State private var name: String = ""
     @State private var emoji: String = ""
+    @State private var colorHex: String?
     @State private var isEmojiPickerOpen = false
 
     var body: some View {
@@ -56,13 +57,16 @@ struct EditContainerModal: View {
     }
 
     private var containerForm: some View {
-        ContainerForm(
-            name: $name,
-            emoji: $emoji,
-            isEmojiPickerOpen: $isEmojiPickerOpen,
-            onSubmit: saveContainer,
-            defaultEmoji: ContainerConstants.defaultEmoji
-        )
+        VStack(alignment: .leading, spacing: 12) {
+            ContainerForm(
+                name: $name,
+                emoji: $emoji,
+                isEmojiPickerOpen: $isEmojiPickerOpen,
+                onSubmit: saveContainer,
+                defaultEmoji: ContainerConstants.defaultEmoji
+            )
+            SpaceColorSwatches(selectedHex: $colorHex)
+        }
     }
 
     private var actionButtons: some View {
@@ -76,6 +80,7 @@ struct EditContainerModal: View {
     private func setupInitialValues() {
         name = container.name
         emoji = container.emoji
+        colorHex = container.colorHex
     }
 
     private func saveContainer() {
@@ -83,6 +88,7 @@ struct EditContainerModal: View {
 
         let finalEmoji = emoji.isEmpty ? ContainerConstants.defaultEmoji : emoji
         tabManager.renameContainer(container, name: name, emoji: finalEmoji)
+        tabManager.setContainerColor(container, colorHex: colorHex)
         dismiss()
     }
 }

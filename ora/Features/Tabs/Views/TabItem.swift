@@ -113,9 +113,6 @@ struct TabItem: View {
                 isPlayingMedia: tab.isPlayingMedia
             )
             tabTitle
-            if splitManager.contains(tab.id) {
-                splitBadge
-            }
             Spacer()
             actionButton
         }
@@ -184,14 +181,6 @@ struct TabItem: View {
             .lineLimit(1)
     }
 
-    /// Marks tabs that are part of the current split arrangement.
-    private var splitBadge: some View {
-        Image(systemName: "rectangle.split.2x1")
-            .font(.system(size: 9, weight: .semibold))
-            .foregroundColor(textColor.opacity(0.55))
-            .help("In Split View")
-    }
-
     private var backgroundColor: Color {
         if isDragging {
             return theme.activeTabBackground.opacity(0.1)
@@ -248,6 +237,39 @@ struct TabItem: View {
             Label("Open in Split View", systemImage: "rectangle.split.2x1")
         }
         .disabled(tabManager.isActive(tab) || splitManager.contains(tab.id))
+
+        if tab.type == .normal {
+            Menu("Move to Folder") {
+                Button {
+                    let folder = tabManager.createFolder(named: "New Folder", in: tab.container)
+                    tabManager.moveTab(tab, toFolder: folder)
+                } label: {
+                    Label("New Folder", systemImage: "folder.badge.plus")
+                }
+
+                if !tab.container.folders.isEmpty {
+                    Divider()
+                    ForEach(
+                        tab.container.folders.sorted {
+                            $0.name.caseInsensitiveCompare($1.name) == .orderedAscending
+                        }
+                    ) { folder in
+                        Button(folder.name) {
+                            tabManager.moveTab(tab, toFolder: folder)
+                        }
+                        .disabled(tab.folder?.id == folder.id)
+                    }
+                }
+            }
+
+            if tab.folder != nil {
+                Button {
+                    tabManager.moveTab(tab, toFolder: nil)
+                } label: {
+                    Label("Remove from Folder", systemImage: "folder.badge.minus")
+                }
+            }
+        }
 
         Divider()
 

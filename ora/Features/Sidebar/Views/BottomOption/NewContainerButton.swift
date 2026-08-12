@@ -34,6 +34,7 @@ private struct NewContainerDialog: View {
 
     @State private var name = ""
     @State private var emoji = ""
+    @State private var colorHex: String?
     @State private var isEmojiPickerOpen = false
 
     @Environment(\.theme) private var theme
@@ -65,6 +66,8 @@ private struct NewContainerDialog: View {
                         onSubmit: createContainer,
                         defaultEmoji: ContainerConstants.defaultEmoji
                     )
+
+                    SpaceColorSwatches(selectedHex: $colorHex)
 
                     // Info text
                     HStack(spacing: 4) {
@@ -111,7 +114,8 @@ private struct NewContainerDialog: View {
     private func createContainer() {
         guard !name.isEmpty else { return }
         let finalEmoji = emoji.isEmpty ? ContainerConstants.defaultEmoji : emoji
-        tabManager.createContainer(name: name, emoji: finalEmoji)
+        let container = tabManager.createContainer(name: name, emoji: finalEmoji)
+        tabManager.setContainerColor(container, colorHex: colorHex)
         dismiss()
     }
 }

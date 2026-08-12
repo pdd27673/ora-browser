@@ -63,17 +63,32 @@ struct BrowserView: View {
         }
     }
 
+    /// Arc-style space tint: the active space's accent washed over the window ground.
+    /// Content covers the center, so the tint shows through the sidebar and gaps.
+    @ViewBuilder
+    private var spaceTint: some View {
+        if let hex = tabManager.activeContainer?.colorHex {
+            LinearGradient(
+                colors: [Color(hex: hex).opacity(0.42), Color(hex: hex).opacity(0.12)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+            .ignoresSafeArea(.all)
+        }
+    }
+
     var body: some View {
         ZStack(alignment: .top) {
             BrowserSplitView()
                 .ignoresSafeArea(.all)
+                .background(spaceTint)
                 .background(theme.subtleWindowBackgroundColor)
                 .background(
                     BlurEffectView(material: .underWindowBackground, blendingMode: .behindWindow)
                         .ignoresSafeArea(.all)
                 )
                 .overlay {
-                    if appState.showLauncher, tabManager.activeTab != nil {
+                    if appState.showLauncher {
                         LauncherView()
                     }
                     if appState.isFloatingTabSwitchVisible {

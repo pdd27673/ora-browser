@@ -10,13 +10,16 @@ class Folder: ObservableObject, Identifiable {
     var isOpened: Bool
 
     @Relationship(inverse: \TabContainer.folders) var container: TabContainer
+    /// Tabs filed into this folder. Deleting the folder releases them back to the list.
+    @Relationship(deleteRule: .nullify) var tabs: [Tab] = []
+
     init(
         id: UUID = UUID(),
         name: String,
-        isOpened: Bool = false,
+        isOpened: Bool = true,
         container: TabContainer
     ) {
-        self.id = UUID()
+        self.id = id
         self.name = name
         self.isOpened = isOpened
         self.container = container

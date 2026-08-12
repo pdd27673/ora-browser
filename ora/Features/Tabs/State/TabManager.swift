@@ -179,6 +179,49 @@ class TabManager: ObservableObject {
         try? modelContext.save()
     }
 
+    // MARK: - Folders
+
+    @discardableResult
+    func createFolder(named name: String, in container: TabContainer) -> Folder {
+        let folder = Folder(name: name, container: container)
+        modelContext.insert(folder)
+        container.folders.append(folder)
+        try? modelContext.save()
+        return folder
+    }
+
+    func renameFolder(_ folder: Folder, to name: String) {
+        folder.name = name
+        try? modelContext.save()
+    }
+
+    func toggleFolder(_ folder: Folder) {
+        folder.isOpened.toggle()
+        try? modelContext.save()
+    }
+
+    /// Deleting a folder releases its tabs back into the tab list.
+    func deleteFolder(_ folder: Folder) {
+        for tab in folder.tabs {
+            tab.folder = nil
+        }
+        modelContext.delete(folder)
+        try? modelContext.save()
+    }
+
+    func moveTab(_ tab: Tab, toFolder folder: Folder?) {
+        tab.folder = folder
+        if let folder, !folder.isOpened {
+            folder.isOpened = true
+        }
+        try? modelContext.save()
+    }
+
+    func setContainerColor(_ container: TabContainer, colorHex: String?) {
+        container.colorHex = colorHex
+        try? modelContext.save()
+    }
+
     func deleteContainer(_ container: TabContainer) {
         let containerId = container.id
         Task { @MainActor in

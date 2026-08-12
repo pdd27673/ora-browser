@@ -49,6 +49,13 @@ final class BrowserPage: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
 
         let contentController = WKUserContentController()
         webConfiguration.userContentController = contentController
+
+        // Web extensions (Chrome/Firefox format) via WebKit's native support.
+        if #available(macOS 15.4, *) {
+            MainActor.assumeIsolated {
+                webConfiguration.webExtensionController = ExtensionManager.shared.controller
+            }
+        }
         messageNames = configuration.scriptMessageNames
         webView = WKWebView(frame: .zero, configuration: webConfiguration)
         self.delegate = delegate

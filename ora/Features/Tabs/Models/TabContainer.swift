@@ -8,6 +8,9 @@ class TabContainer: ObservableObject, Identifiable {
     var id: UUID
     var name: String
     var emoji: String
+    /// Optional accent for this space, as a hex string. Tints the window like Arc's
+    /// space colors; nil keeps the plain theme background.
+    var colorHex: String?
     var createdAt: Date
     var lastAccessedAt: Date
 

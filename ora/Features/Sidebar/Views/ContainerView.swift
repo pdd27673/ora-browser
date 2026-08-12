@@ -10,6 +10,7 @@ struct ContainerView: View {
     @EnvironmentObject var tabManager: TabManager
     @EnvironmentObject var privacyMode: PrivacyMode
     @EnvironmentObject var toastManager: ToastManager
+    @EnvironmentObject var splitManager: SplitViewManager
 
     @State var isDragging = false
     @State private var draggedItem: UUID?
@@ -53,6 +54,13 @@ struct ContainerView: View {
 
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 16) {
+                    if splitMemberTabs.count > 1 {
+                        SplitTabGroupItem(
+                            tabs: splitMemberTabs,
+                            onSelect: selectTab,
+                            onClose: removeTab
+                        )
+                    }
                     if !privacyMode.isPrivate {
                         PinnedTabsList(
                             tabs: pinnedTabs,
@@ -67,6 +75,17 @@ struct ContainerView: View {
                             containers: containers
                         )
                         Divider()
+                    }
+                    if !folders.isEmpty {
+                        VStack(alignment: .leading, spacing: 4) {
+                            ForEach(folders) { folder in
+                                FolderItem(
+                                    folder: folder,
+                                    onSelectTab: selectTab,
+                                    onCloseTab: removeTab
+                                )
+                            }
+                        }
                     }
                     NormalTabsList(
                         tabs: normalTabs,
@@ -86,22 +105,39 @@ struct ContainerView: View {
         .modifier(OraWindowDragGesture(isDragging: $isDragging))
     }
 
+    /// Split members in pane order, drawn as one grouped pill instead of loose rows.
+    private var splitMemberTabs: [Tab] {
+        splitManager.paneTabIDs.compactMap { id in
+            container.tabs.first { $0.id == id }
+        }
+    }
+
+    /// Grouped tabs leave their sections while the split lives.
+    private var isGrouped: (Tab) -> Bool {
+        let grouped = splitMemberTabs.count > 1 ? Set(splitManager.paneTabIDs) : []
+        return { grouped.contains($0.id) }
+    }
+
     private var favoriteTabs: [Tab] {
         return container.tabs
             .sorted(by: { $0.order > $1.order })
-            .filter { $0.type == .fav }
+            .filter { $0.type == .fav && !isGrouped($0) }
     }
 
     private var pinnedTabs: [Tab] {
         return container.tabs
             .sorted(by: { $0.order > $1.order })
-            .filter { $0.type == .pinned }
+            .filter { $0.type == .pinned && !isGrouped($0) }
     }
 
     private var normalTabs: [Tab] {
         return container.tabs
             .sorted(by: { $0.order > $1.order })
-            .filter { $0.type == .normal }
+            .filter { $0.type == .normal && !isGrouped($0) && $0.folder == nil }
+    }
+
+    private var folders: [Folder] {
+        container.folders.sorted { $0.name.caseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
     private func addNewTab() {

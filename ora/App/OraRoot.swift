@@ -118,6 +118,7 @@ struct OraRoot: View {
                     }
                     await AdBlockService.shared.start(containerIDs: containerIDs)
                 }
+                Task { await ExtensionManager.shared.loadPersisted() }
 
                 // Dialog keyboard shortcuts (highest priority — checked first)
                 keyModifierListener.registerKeyDownHandler { event in
@@ -208,9 +209,8 @@ struct OraRoot: View {
                 NotificationCenter.default.addObserver(forName: .showLauncher, object: nil, queue: .main) { note in
                     Task { @MainActor in
                         guard note.object as? NSWindow === window ?? NSApp.keyWindow else { return }
-                        if tabManager.activeTab != nil {
-                            appState.showLauncher.toggle()
-                        }
+                        // No active-tab guard: ⌘T must work from an empty space too.
+                        appState.showLauncher.toggle()
                     }
                 }
                 NotificationCenter.default.addObserver(forName: .closeActiveTab, object: nil, queue: .main) { note in
@@ -396,8 +396,10 @@ struct OraRoot: View {
                         )
                         splitManager.addPane(newTab.id, currentTabID: currentID)
                         tabManager.activateTab(id: newTab.id)
-                        appState.urlBarEditingTabID = newTab.id
-                        appState.isURLBarEditing = true
+                        // The launcher fills the fresh pane in place; works whether the
+                        // per-tab toolbar is shown or hidden.
+                        appState.launcherNavigatesInActiveTab = true
+                        appState.showLauncher = true
                     }
                 }
                 NotificationCenter.default.addObserver(forName: .closeSplitPane, object: nil, queue: .main) { note in
@@ -441,6 +443,22 @@ struct OraRoot: View {
                             focusAfterOpening: true,
                             isPrivate: privacyMode.isPrivate
                         )
+                    }
+                }
+
+                NotificationCenter.default.addObserver(forName: .openURLFromPeek, object: nil, queue: .main) { note in
+                    Task { @MainActor in
+                        // Promotion targets regular browsing windows, never private ones.
+                        guard !privacyMode.isPrivate else { return }
+                        guard let url = note.userInfo?["url"] as? URL else { return }
+                        tabManager.openTab(
+                            url: url,
+                            historyManager: historyManager,
+                            downloadManager: downloadManager,
+                            focusAfterOpening: true,
+                            isPrivate: false
+                        )
+                        window?.makeKeyAndOrderFront(nil)
                     }
                 }
 

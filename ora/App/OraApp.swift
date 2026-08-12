@@ -70,6 +70,9 @@ class AppState: ObservableObject {
     /// Which tab's URL bar is editing. With split panes on screen there are several bars;
     /// without this only the first one would capture every edit.
     @Published var urlBarEditingTabID: UUID?
+    /// One-shot: the next launcher submit navigates the active tab instead of opening a
+    /// new one. Set by ⌘L and by new split panes; ⌘T leaves it false.
+    @Published var launcherNavigatesInActiveTab: Bool = false
 }
 
 @main
@@ -100,6 +103,12 @@ struct OraApp: App {
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentMinSize)
         .handlesExternalEvents(matching: [])
+
+        Window("Little Arc", id: "peek") {
+            PeekWindowView()
+        }
+        .defaultSize(width: 860, height: 620)
+        .windowResizability(.contentMinSize)
 
         WindowGroup("Settings", id: "settings") {
             if let sharedModelContainer {

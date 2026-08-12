@@ -52,6 +52,8 @@ extension Notification.Name {
 
     /// AppDelegate → UI routing
     static let openURL = Notification.Name("OpenURL") // userInfo: ["url": URL]
+    /// Little Arc → main window promotion. Handled by non-private browser windows.
+    static let openURLFromPeek = Notification.Name("OpenURLFromPeek") // userInfo: ["url": URL]
 
     // Cache and cookies
     static let clearCacheAndReload = Notification.Name("ClearCacheAndReload")

@@ -16,6 +16,9 @@ struct OraCommands: Commands {
             Button("New Private Window") { openWindow(id: "private") }
                 .keyboardShortcut(KeyboardShortcuts.Window.newPrivate.keyboardShortcut)
 
+            Button("New Little Arc Window") { openWindow(id: "peek") }
+                .keyboardShortcut("n", modifiers: [.option, .command])
+
             Button("New Tab") {
                 NotificationCenter.default.post(name: .showLauncher, object: NSApp.keyWindow)
             }.keyboardShortcut(KeyboardShortcuts.Tabs.new.keyboardShortcut)
@@ -31,14 +34,16 @@ struct OraCommands: Commands {
             }.keyboardShortcut(KeyboardShortcuts.Tabs.close.keyboardShortcut)
 
             Button("Close Window") {
-                if let keyWindow = NSApp.keyWindow, ["Settings", "Passwords"].contains(keyWindow.title) {
+                if let keyWindow = NSApp.keyWindow,
+                   ["Settings", "Passwords", "Little Arc"].contains(keyWindow.title)
+                {
                     keyWindow.performClose(nil)
                 }
             }
             .keyboardShortcut("w", modifiers: .command)
             .disabled({
                 guard let keyWindow = NSApp.keyWindow else { return true }
-                return !["Settings", "Passwords"].contains(keyWindow.title)
+                return !["Settings", "Passwords", "Little Arc"].contains(keyWindow.title)
             }())
         }
 

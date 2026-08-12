@@ -53,14 +53,20 @@ struct LauncherView: View {
         if let engine = engineToUse,
            let url = viewModel.searchEngineService.createSearchURL(for: engine, query: correctInput)
         {
-            tabManager
-                .openTab(
-                    url: url,
-                    historyManager: historyManager,
-                    downloadManager: downloadManager,
-                    isPrivate: privacyMode.isPrivate
-                )
+            // ⌘L and fresh split panes navigate in place, as Arc does; ⌘T opens a tab.
+            if appState.launcherNavigatesInActiveTab, let activeTab = tabManager.activeTab {
+                activeTab.loadURL(url.absoluteString)
+            } else {
+                tabManager
+                    .openTab(
+                        url: url,
+                        historyManager: historyManager,
+                        downloadManager: downloadManager,
+                        isPrivate: privacyMode.isPrivate
+                    )
+            }
         }
+        appState.launcherNavigatesInActiveTab = false
         appState.showLauncher = false
     }
 

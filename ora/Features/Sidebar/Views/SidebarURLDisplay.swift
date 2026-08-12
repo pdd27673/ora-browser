@@ -17,6 +17,8 @@ struct SidebarURLDisplay: View {
     private func openLauncher() {
         if let tab = tabManager.activeTab {
             appState.launcherSearchText = tab.url.absoluteString
+            // Editing the current address navigates in place, as in Arc.
+            appState.launcherNavigatesInActiveTab = true
         }
         appState.showLauncher = true
     }
