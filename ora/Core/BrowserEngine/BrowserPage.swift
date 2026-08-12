@@ -21,7 +21,6 @@ final class BrowserPage: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         delegate: BrowserPageDelegate?
     ) {
         let webConfiguration = WKWebViewConfiguration()
-        webConfiguration.applicationNameForUserAgent = configuration.userAgent
         webConfiguration.websiteDataStore = profile.dataStore
         webConfiguration.allowsAirPlayForMediaPlayback = configuration.allowsAirPlayForMediaPlayback
         webConfiguration.preferences.setValue(
@@ -73,6 +72,12 @@ final class BrowserPage: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
             )
             contentController.addUserScript(userScript)
         }
+
+        // The whole UA, not `applicationNameForUserAgent` — that property supplies only
+        // the trailing application-name fragment, so assigning a complete UA string there
+        // leaves WebKit's own prefix in front of it. The doubled result is what makes
+        // Google refuse sign-in with "this browser may not be secure".
+        webView.customUserAgent = configuration.userAgent
 
         webView.navigationDelegate = self
         webView.uiDelegate = self

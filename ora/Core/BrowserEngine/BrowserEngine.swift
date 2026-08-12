@@ -13,12 +13,19 @@ struct BrowserPageConfiguration {
     let userScripts: [BrowserUserScript]
     let privacySettings: SpacePrivacySettings
 
+    /// Reported by every web view in the app, peek windows included. Sites that gate
+    /// sign-in on a recognised browser — Google most visibly — refuse anything else, so
+    /// this string has to be applied consistently rather than per call site.
+    static let safariUserAgent =
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 " +
+        "(KHTML, like Gecko) Version/26.0.1 Safari/605.1.15"
+
     static func oraDefault(
         userScripts: [BrowserUserScript],
         privacySettings: SpacePrivacySettings
     ) -> BrowserPageConfiguration {
         BrowserPageConfiguration(
-            userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0.1 Safari/605.1.15",
+            userAgent: safariUserAgent,
             allowsPictureInPicture: true,
             allowsJavaScript: true,
             allowsJavaScriptWindowsAutomatically: false,

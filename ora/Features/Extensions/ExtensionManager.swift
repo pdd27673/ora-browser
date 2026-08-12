@@ -38,7 +38,9 @@ final class ExtensionManager: NSObject, ObservableObject {
         }
     }
 
-    private let pathsDefaultsKey = "ora.extensions.paths"
+    /// Grants are stored as security-scoped bookmarks, not paths, so extensions keep
+    /// loading once the app is signed and therefore sandboxed.
+    private let bookmarks = ExtensionBookmarkStore()
     private var controllerStorage: Any?
     private var contextsByID: [String: Any] = [:]
 
@@ -62,9 +64,8 @@ final class ExtensionManager: NSObject, ObservableObject {
     /// Reloads every previously installed extension. Called once at startup.
     func loadPersisted() async {
         guard #available(macOS 15.4, *) else { return }
-        let paths = UserDefaults.standard.stringArray(forKey: pathsDefaultsKey) ?? []
-        for path in paths {
-            await install(from: URL(fileURLWithPath: path), persist: false)
+        for url in bookmarks.restore() {
+            await install(from: url, persist: false)
         }
     }
 
@@ -99,7 +100,7 @@ final class ExtensionManager: NSObject, ObservableObject {
             installed.removeAll { $0.url == url }
             installed.append(item)
             if persist {
-                persistPaths()
+                persistGrants()
             }
             lastError = nil
             logger.info("Loaded extension \(item.name, privacy: .public) \(item.version, privacy: .public)")
@@ -116,11 +117,11 @@ final class ExtensionManager: NSObject, ObservableObject {
         }
         contextsByID[item.id] = nil
         installed.removeAll { $0.id == item.id }
-        persistPaths()
+        persistGrants()
     }
 
-    private func persistPaths() {
-        UserDefaults.standard.set(installed.map(\.url.path), forKey: pathsDefaultsKey)
+    private func persistGrants() {
+        bookmarks.save(installed.map(\.url))
     }
 
     // MARK: - Tab and window bridging

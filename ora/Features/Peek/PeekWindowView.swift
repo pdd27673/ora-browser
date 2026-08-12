@@ -71,6 +71,7 @@ final class PeekPageModel: NSObject, ObservableObject, WKNavigationDelegate {
         }
         webView = WKWebView(frame: .zero, configuration: configuration)
         super.init()
+        webView.customUserAgent = BrowserPageConfiguration.safariUserAgent
         webView.navigationDelegate = self
         webView.allowsBackForwardNavigationGestures = true
     }
